@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Miles & Points Deal Finder</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #0f2952 0%, #1d4ed8 100%);
+      color: white;
+      padding: 56px 24px 80px;
+      text-align: center;
+    }
+    header .plane-icon { font-size: 3.5rem; margin-bottom: 12px; }
+    header h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 8px; }
+    header p { font-size: 1.05rem; opacity: 0.8; }
+
+    /* ── Search Box ── */
+    .search-wrapper {
+      max-width: 1060px;
+      margin: -44px auto 0;
+      padding: 0 20px;
+      position: relative;
+      z-index: 10;
+    }
+    .search-box {
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.16);
+      padding: 28px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+    .field-group { flex: 1; min-width: 180px; position: relative; }
+    .field-group label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+    .field-group input {
+      width: 100%;
+      padding: 13px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      color: #1e293b;
+    }
+    .field-group input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    .swap-btn {
+      background: #f1f5f9;
+      border: 2px solid #e2e8f0;
+      border-radius: 50%;
+      width: 46px; height: 46px;
+      cursor: pointer;
+      font-size: 1.1rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      color: #475569;
+      margin-bottom: 2px;
+    }
+    .swap-btn:hover { background: #e2e8f0; color: #1e293b; transform: rotate(180deg); }
+
+    .search-btn {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 26px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .search-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .search-btn:active { transform: translateY(0); }
+
+    /* ── Autocomplete ── */
+    .autocomplete-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0; right: 0;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+      z-index: 200;
+      overflow: hidden;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .ac-item {
+      padding: 11px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #f8fafc;
+      transition: background 0.1s;
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover { background: #f0f7ff; }
+    .ac-code { font-weight: 800; color: #2563eb; font-size: 0.82rem; min-width: 34px; }
+    .ac-city { font-size: 0.88rem; font-weight: 600; color: #1e293b; }
+    .ac-name { font-size: 0.75rem; color: #94a3b8; }
+    .ac-country { font-size: 0.75rem; color: #94a3b8; margin-left: auto; white-space: nowrap; }
+
+    /* ── Results Section ── */
+    .results-section {
+      max-width: 1120px;
+      margin: 48px auto 60px;
+      padding: 0 20px;
+    }
+
+    .results-meta {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .results-title { font-size: 1.25rem; font-weight: 800; color: #0f172a; }
+    .results-sub { font-size: 0.85rem; color: #64748b; margin-top: 3px; }
+
+    /* Filter chips */
+    .filter-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+    .chip {
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 2px solid;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: white;
+    }
+    .chip:hover { opacity: 0.85; }
+    .chip.active { color: white !important; }
+    .chip-all { border-color: #64748b; color: #64748b; }
+    .chip-all.active { background: #64748b; }
+    .chip-chase { border-color: #0066CC; color: #0066CC; }
+    .chip-chase.active { background: #0066CC; }
+    .chip-amex { border-color: #016FD0; color: #016FD0; }
+    .chip-amex.active { background: #016FD0; }
+    .chip-capital { border-color: #C0392B; color: #C0392B; }
+    .chip-capital.active { background: #C0392B; }
+    .chip-citi { border-color: #003B70; color: #003B70; }
+    .chip-citi.active { background: #003B70; }
+
+    /* Airline grid */
+    .airline-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+      gap: 18px;
+    }
+
+    /* Airline card */
+    .airline-card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      overflow: hidden;
+      transition: box-shadow 0.2s, transform 0.2s;
+      border: 1px solid #f1f5f9;
+    }
+    .airline-card:hover { box-shadow: 0 10px 36px rgba(0,0,0,0.1); transform: translateY(-2px); }
+
+    .bonus-banner {
+      background: linear-gradient(90deg, #d1fae5, #a7f3d0);
+      color: #065f46;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 7px 18px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .airline-header {
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .airline-icon {
+      width: 50px; height: 50px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: white;
+      flex-shrink: 0;
+      letter-spacing: -0.5px;
+    }
+    .airline-name { font-size: 0.98rem; font-weight: 700; color: #0f172a; }
+    .airline-sub { font-size: 0.78rem; color: #64748b; margin-top: 2px; }
+    .deals-list { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+
+    .deal-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #f1f5f9;
+      transition: background 0.1s, border-color 0.15s;
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    .deal-item:hover { background: #f0f7ff; border-color: #bfdbfe; }
+    .deal-link-icon {
+      margin-left: auto;
+      flex-shrink: 0;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      transition: color 0.15s;
+    }
+    .deal-item:hover .deal-link-icon { color: #2563eb; }
+
+    .card-pill {
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: white;
+      min-width: 78px;
+      text-align: center;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+    .deal-text { flex: 1; min-width: 0; }
+    .deal-ratio { font-size: 0.85rem; font-weight: 700; color: #1e293b; }
+    .deal-program { font-size: 0.72rem; color: #64748b; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .bonus-tag {
+      flex-shrink: 0;
+      text-align: right;
+    }
+    .bonus-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: #d1fae5;
+      color: #065f46;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .bonus-expiry {
+      font-size: 0.65rem;
+      color: #6b7280;
+      margin-top: 3px;
+      white-space: nowrap;
+    }
+
+    .no-deals-msg {
+      padding: 16px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.82rem;
+      font-style: italic;
+    }
+
+    /* Empty / error state */
+    .empty-state {
+      text-align: center;
+      padding: 80px 24px;
+    }
+    .empty-state .es-icon { font-size: 4rem; margin-bottom: 20px; }
+    .empty-state h3 { font-size: 1.15rem; font-weight: 700; color: #475569; margin-bottom: 8px; }
+    .empty-state p { font-size: 0.88rem; color: #94a3b8; max-width: 420px; margin: 0 auto; }
+
+    /* Disclaimer */
+    .disclaimer {
+      text-align: center;
+      padding: 20px 24px 40px;
+      color: #94a3b8;
+      font-size: 0.75rem;
+      max-width: 700px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+    .disclaimer a { color: #2563eb; text-decoration: none; }
+
+    /* Responsive */
+    @media (max-width: 680px) {
+      header h1 { font-size: 1.7rem; }
+      .search-box { flex-direction: column; }
+      .swap-btn { align-self: center; transform: rotate(90deg); }
+      .swap-btn:hover { transform: rotate(90deg); }
+      .airline-grid { grid-template-columns: 1fr; }
+      .search-btn { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="plane-icon">✈️</div>
+    <h1>Miles & Points Deal Finder</h1>
+    <p>Discover the best credit card transfer deals for your next flight</p>
+  </header>
+
+  <div class="search-wrapper">
+    <div class="search-box">
+      <div class="field-group">
+        <label>Flying From</label>
+        <input type="text" id="fromInput" placeholder="City or airport code…" autocomplete="off">
+        <div class="autocomplete-dropdown" id="fromDropdown" style="display:none;"></div>
+      </div>
+
+      <button class="swap-btn" onclick="swapLocations()" title="Swap cities">⇄</button>
+
+      <div class="field-group">
+        <label>Flying To</label>
+        <input type="text" id="toInput" placeholder="City or airport code…" autocomplete="off">
+        <div class="autocomplete-dropdown" id="toDropdown" style="display:none;"></div>
+      </div>
+
+      <div class="field-group" style="max-width:130px;">
+        <label>Depart</label>
+        <input type="date" id="departDate">
+      </div>
+
+      <div class="field-group" style="max-width:130px;">
+        <label>Return</label>
+        <input type="date" id="returnDate">
+      </div>
+
+      <button class="search-btn" onclick="searchDeals()">Find Deals</button>
+    </div>
+  </div>
+
+  <section class="results-section">
+    <div id="resultsContainer">
+      <div class="empty-state">
+        <div class="es-icon">🗺️</div>
+        <h3>Enter your route to find deals</h3>
+        <p>Type a departure city and destination above. We'll show you every airline that flies the route and the credit card transfer offers available.</p>
+      </div>
+    </div>
+    <div class="disclaimer">
+      Data as of <strong>March 2026</strong>. Transfer bonuses change frequently — always verify current offers with your card issuer before transferring points. Transfers are generally irreversible.
+    </div>
+  </section>
+
+<script>
+// ─────────────────────────────────────────────
+//  AIRPORTS
+// ─────────────────────────────────────────────
+const AIRPORTS = [
+  // North America
+  { code:'JFK', city:'New York',       country:'United States', flag:'🇺🇸', name:'John F. Kennedy Intl',          metro:'nyc' },
+  { code:'LGA', city:'New York',       country:'United States', flag:'🇺🇸', name:'LaGuardia Airport',              metro:'nyc' },
+  { code:'EWR', city:'Newark',         country:'United States', flag:'🇺🇸', name:'Newark Liberty Intl',            metro:'nyc' },
+  { code:'LAX', city:'Los Angeles',    country:'United States', flag:'🇺🇸', name:'Los Angeles Intl' },
+  { code:'ORD', city:'Chicago',        country:'United States', flag:'🇺🇸', name:"O'Hare Intl",                    metro:'chi' },
+  { code:'MDW', city:'Chicago',        country:'United States', flag:'🇺🇸', name:'Midway Intl',                    metro:'chi' },
+  { code:'SFO', city:'San Francisco',  country:'United States', flag:'🇺🇸', name:'San Francisco Intl' },
+  { code:'MIA', city:'Miami',          country:'United States', flag:'🇺🇸', name:'Miami Intl' },
+  { code:'BOS', city:'Boston',         country:'United States', flag:'🇺🇸', name:'Logan Intl' },
+  { code:'ATL', city:'Atlanta',        country:'United States', flag:'🇺🇸', name:'Hartsfield-Jackson Intl' },
+  { code:'DFW', city:'Dallas',         country:'United States', flag:'🇺🇸', name:'Dallas/Fort Worth Intl' },
+  { code:'SEA', city:'Seattle',        country:'United States', flag:'🇺🇸', name:'Seattle-Tacoma Intl' },
+  { code:'DEN', city:'Denver',         country:'United States', flag:'🇺🇸', name:'Denver Intl' },
+  { code:'LAS', city:'Las Vegas',      country:'United States', flag:'🇺🇸', name:'Harry Reid Intl' },
+  { code:'IAH', city:'Houston',        country:'United States', flag:'🇺🇸', name:'George Bush Intercontinental',   metro:'hou' },
+  { code:'HOU', city:'Houston',        country:'United States', flag:'🇺🇸', name:'William P. Hobby Airport',       metro:'hou' },
+  { code:'IAD', city:'Washington DC',  country:'United States', flag:'🇺🇸', name:'Dulles Intl',                    metro:'wdc' },
+  { code:'DCA', city:'Washington DC',  country:'United States', flag:'🇺🇸', name:'Reagan National',                metro:'wdc' },
+  { code:'MSP', city:'Minneapolis',    country:'United States', flag:'🇺🇸', name:'Minneapolis-Saint Paul Intl' },
+  { code:'DTW', city:'Detroit',        country:'United States', flag:'🇺🇸', name:'Detroit Metropolitan Wayne County' },
+  { code:'SLC', city:'Salt Lake City', country:'United States', flag:'🇺🇸', name:'Salt Lake City Intl' },
+  { code:'PDX', city:'Portland',       country:'United States', flag:'🇺🇸', name:'Portland Intl' },
+  { code:'PHX', city:'Phoenix',        country:'United States', flag:'🇺🇸', name:'Phoenix Sky Harbor Intl' },
+  { code:'YYZ', city:'Toronto',        country:'Canada',        flag:'🇨🇦', name:'Toronto Pearson Intl' },
+  { code:'YVR', city:'Vancouver',      country:'Canada',        flag:'🇨🇦', name:'Vancouver Intl' },
+  { code:'YUL', city:'Montreal',       country:'Canada',        flag:'🇨🇦', name:'Montréal-Trudeau Intl' },
+  { code:'YYC', city:'Calgary',        country:'Canada',        flag:'🇨🇦', name:'Calgary Intl' },
+  { code:'MEX', city:'Mexico City',    country:'Mexico',        flag:'🇲🇽', name:'Benito Juárez Intl' },
+  { code:'CUN', city:'Cancun',         country:'Mexico',        flag:'🇲🇽', name:'Cancún Intl' },
+  // Europe
+  { code:'LHR', city:'London',         country:'United Kingdom',flag:'🇬🇧', name:'Heathrow Airport',               metro:'lon' },
+  { code:'LGW', city:'London',         country:'United Kingdom',flag:'🇬🇧', name:'Gatwick Airport',                metro:'lon' },
+  { code:'STN', city:'London',         country:'United Kingdom',flag:'🇬🇧', name:'Stansted Airport',               metro:'lon' },
+  { code:'MAN', city:'Manchester',     country:'United Kingdom',flag:'🇬🇧', name:'Manchester Airport' },
+  { code:'CDG', city:'Paris',          country:'France',        flag:'🇫🇷', name:'Charles de Gaulle Airport',      metro:'par' },
+  { code:'ORY', city:'Paris',          country:'France',        flag:'🇫🇷', name:'Orly Airport',                  metro:'par' },
+  { code:'AMS', city:'Amsterdam',      country:'Netherlands',   flag:'🇳🇱', name:'Amsterdam Airport Schiphol' },
+  { code:'FRA', city:'Frankfurt',      country:'Germany',       flag:'🇩🇪', name:'Frankfurt Airport' },
+  { code:'MUC', city:'Munich',         country:'Germany',       flag:'🇩🇪', name:'Munich Airport' },
+  { code:'BER', city:'Berlin',         country:'Germany',       flag:'🇩🇪', name:'Berlin Brandenburg Airport' },
+  { code:'ZRH', city:'Zurich',         country:'Switzerland',   flag:'🇨🇭', name:'Zürich Airport' },
+  { code:'MAD', city:'Madrid',         country:'Spain',         flag:'🇪🇸', name:'Adolfo Suárez Madrid-Barajas' },
+  { code:'BCN', city:'Barcelona',      country:'Spain',         flag:'🇪🇸', name:'Barcelona–El Prat Airport' },
+  { code:'FCO', city:'Rome',           country:'Italy',         flag:'🇮🇹', name:'Leonardo da Vinci–Fiumicino' },
+  { code:'MXP', city:'Milan',          country:'Italy',         flag:'🇮🇹', name:'Milan Malpensa Airport' },
+  { code:'VIE', city:'Vienna',         country:'Austria',       flag:'🇦🇹', name:'Vienna Intl Airport' },
+  { code:'CPH', city:'Copenhagen',     country:'Denmark',       flag:'🇩🇰', name:'Copenhagen Airport' },
+  { code:'ARN', city:'Stockholm',      country:'Sweden',        flag:'🇸🇪', name:'Stockholm Arlanda Airport' },
+  { code:'OSL', city:'Oslo',           country:'Norway',        flag:'🇳🇴', name:'Oslo Gardermoen Airport' },
+  { code:'HEL', city:'Helsinki',       country:'Finland',       flag:'🇫🇮', name:'Helsinki-Vantaa Airport' },
+  { code:'DUB', city:'Dublin',         country:'Ireland',       flag:'🇮🇪', name:'Dublin Airport' },
+  { code:'BRU', city:'Brussels',       country:'Belgium',       flag:'🇧🇪', name:'Brussels Airport' },
+  { code:'LIS', city:'Lisbon',         country:'Portugal',      flag:'🇵🇹', name:'Humberto Delgado Airport' },
+  { code:'ATH', city:'Athens',         country:'Greece',        flag:'🇬🇷', name:'Athens Intl Airport' },
+  { code:'IST', city:'Istanbul',       country:'Turkey',        flag:'🇹🇷', name:'Istanbul Airport' },
+  { code:'WAW', city:'Warsaw',         country:'Poland',        flag:'🇵🇱', name:'Warsaw Chopin Airport' },
+  { code:'PRG', city:'Prague',         country:'Czech Republic',flag:'🇨🇿', name:'Václav Havel Airport' },
+  { code:'BUD', city:'Budapest',       country:'Hungary',       flag:'🇭🇺', name:'Budapest Ferenc Liszt Intl' },
+  // Middle East
+  { code:'DXB', city:'Dubai',          country:'UAE',           flag:'🇦🇪', name:'Dubai Intl Airport' },
+  { code:'AUH', city:'Abu Dhabi',      country:'UAE',           flag:'🇦🇪', name:'Abu Dhabi Intl Airport' },
+  { code:'DOH', city:'Doha',           country:'Qatar',         flag:'🇶🇦', name:'Hamad Intl Airport' },
+  { code:'RUH', city:'Riyadh',         country:'Saudi Arabia',  flag:'🇸🇦', name:'King Khalid Intl Airport' },
+  { code:'JED', city:'Jeddah',         country:'Saudi Arabia',  flag:'🇸🇦', name:'King Abdulaziz Intl Airport' },
+  { code:'AMM', city:'Amman',          country:'Jordan',        flag:'🇯🇴', name:'Queen Alia Intl Airport' },
+  { code:'BEY', city:'Beirut',         country:'Lebanon',       flag:'🇱🇧', name:'Rafic Hariri Intl Airport' },
+  // Asia
+  { code:'NRT', city:'Tokyo',          country:'Japan',         flag:'🇯🇵', name:'Narita Intl Airport',            metro:'tyo' },
+  { code:'HND', city:'Tokyo',          country:'Japan',         flag:'🇯🇵', name:'Haneda Airport',                metro:'tyo' },
+  { code:'KIX', city:'Osaka',          country:'Japan',         flag:'🇯🇵', name:'Kansai Intl Airport' },
+  { code:'NGO', city:'Nagoya',         country:'Japan',         flag:'🇯🇵', name:'Chubu Centrair Intl Airport' },
+  { code:'PEK', city:'Beijing',        country:'China',         flag:'🇨🇳', name:'Beijing Capital Intl Airport',   metro:'bjs' },
+  { code:'PKX', city:'Beijing',        country:'China',         flag:'🇨🇳', name:'Beijing Daxing Intl Airport',   metro:'bjs' },
+  { code:'PVG', city:'Shanghai',       country:'China',         flag:'🇨🇳', name:'Shanghai Pudong Intl Airport' },
+  { code:'HKG', city:'Hong Kong',      country:'Hong Kong SAR', flag:'🇭🇰', name:'Hong Kong Intl Airport' },
+  { code:'SIN', city:'Singapore',      country:'Singapore',     flag:'🇸🇬', name:'Singapore Changi Airport' },
+  { code:'ICN', city:'Seoul',          country:'South Korea',   flag:'🇰🇷', name:'Incheon Intl Airport',           metro:'sel' },
+  { code:'GMP', city:'Seoul',          country:'South Korea',   flag:'🇰🇷', name:'Gimpo Intl Airport',            metro:'sel' },
+  { code:'BKK', city:'Bangkok',        country:'Thailand',      flag:'🇹🇭', name:'Suvarnabhumi Airport' },
+  { code:'KUL', city:'Kuala Lumpur',   country:'Malaysia',      flag:'🇲🇾', name:'Kuala Lumpur Intl Airport' },
+  { code:'CGK', city:'Jakarta',        country:'Indonesia',     flag:'🇮🇩', name:'Soekarno-Hatta Intl Airport' },
+  { code:'MNL', city:'Manila',         country:'Philippines',   flag:'🇵🇭', name:'Ninoy Aquino Intl Airport' },
+  { code:'TPE', city:'Taipei',         country:'Taiwan',        flag:'🇹🇼', name:'Taiwan Taoyuan Intl Airport' },
+  { code:'BOM', city:'Mumbai',         country:'India',         flag:'🇮🇳', name:'Chhatrapati Shivaji Maharaj Intl' },
+  { code:'DEL', city:'New Delhi',      country:'India',         flag:'🇮🇳', name:'Indira Gandhi Intl Airport' },
+  { code:'BLR', city:'Bangalore',      country:'India',         flag:'🇮🇳', name:'Kempegowda Intl Airport' },
+  { code:'MAA', city:'Chennai',        country:'India',         flag:'🇮🇳', name:'Chennai Intl Airport' },
+  { code:'CCU', city:'Kolkata',        country:'India',         flag:'🇮🇳', name:'Netaji Subhas Chandra Bose Intl' },
+  { code:'HYD', city:'Hyderabad',      country:'India',         flag:'🇮🇳', name:'Rajiv Gandhi Intl Airport' },
+  { code:'CMB', city:'Colombo',        country:'Sri Lanka',     flag:'🇱🇰', name:'Bandaranaike Intl Airport' },
+  { code:'DAC', city:'Dhaka',          country:'Bangladesh',    flag:'🇧🇩', name:'Hazrat Shahjalal Intl Airport' },
+  { code:'KTM', city:'Kathmandu',      country:'Nepal',         flag:'🇳🇵', name:'Tribhuvan Intl Airport' },
+  { code:'CGP', city:'Chittagong',     country:'Bangladesh',    flag:'🇧🇩', name:'Shah Amanat Intl Airport' },
+  // Oceania
+  { code:'SYD', city:'Sydney',         country:'Australia',     flag:'🇦🇺', name:'Sydney Kingsford Smith Airport' },
+  { code:'MEL', city:'Melbourne',      country:'Australia',     flag:'🇦🇺', name:'Melbourne Airport' },
+  { code:'BNE', city:'Brisbane',       country:'Australia',     flag:'🇦🇺', name:'Brisbane Airport' },
+  { code:'PER', city:'Perth',          country:'Australia',     flag:'🇦🇺', name:'Perth Airport' },
+  { code:'ADL', city:'Adelaide',       country:'Australia',     flag:'🇦🇺', name:'Adelaide Airport' },
+  { code:'AKL', city:'Auckland',       country:'New Zealand',   flag:'🇳🇿', name:'Auckland Airport' },
+  { code:'CHC', city:'Christchurch',   country:'New Zealand',   flag:'🇳🇿', name:'Christchurch Airport' },
+  // Africa
+  { code:'JNB', city:'Johannesburg',   country:'South Africa',  flag:'🇿🇦', name:'OR Tambo Intl Airport' },
+  { code:'CPT', city:'Cape Town',      country:'South Africa',  flag:'🇿🇦', name:'Cape Town Intl Airport' },
+  { code:'NBO', city:'Nairobi',        country:'Kenya',         flag:'🇰🇪', name:'Jomo Kenyatta Intl Airport' },
+  { code:'CAI', city:'Cairo',          country:'Egypt',         flag:'🇪🇬', name:'Cairo Intl Airport' },
+  { code:'LOS', city:'Lagos',          country:'Nigeria',       flag:'🇳🇬', name:'Murtala Muhammed Intl Airport' },
+  { code:'ADD', city:'Addis Ababa',    country:'Ethiopia',      flag:'🇪🇹', name:'Addis Ababa Bole Intl Airport' },
+  { code:'CMN', city:'Casablanca',     country:'Morocco',       flag:'🇲🇦', name:'Mohammed V Intl Airport' },
+  { code:'TNR', city:'Antananarivo',   country:'Madagascar',    flag:'🇲🇬', name:'Ivato Intl Airport' },
+  // South America
+  { code:'GRU', city:'São Paulo',      country:'Brazil',        flag:'🇧🇷', name:'São Paulo-Guarulhos Intl' },
+  { code:'GIG', city:'Rio de Janeiro', country:'Brazil',        flag:'🇧🇷', name:'Galeão Intl Airport' },
+  { code:'EZE', city:'Buenos Aires',   country:'Argentina',     flag:'🇦🇷', name:'Ministro Pistarini Intl' },
+  { code:'BOG', city:'Bogota',         country:'Colombia',      flag:'🇨🇴', name:'El Dorado Intl Airport' },
+  { code:'LIM', city:'Lima',           country:'Peru',          flag:'🇵🇪', name:'Jorge Chávez Intl Airport' },
+  { code:'SCL', city:'Santiago',       country:'Chile',         flag:'🇨🇱', name:'Arturo Merino Benítez Intl' },
+];
+
+// ─────────────────────────────────────────────
+//  AIRLINES  (id, name, alliance, color, initials, hub, serves[])
+// ─────────────────────────────────────────────
+const AIRLINES = [
+  {
+    id: 'etihad', name: 'Etihad Airways', alliance: 'None', color: '#C0992A', initials: 'EY', hub: 'Abu Dhabi',
+    serves: ['AUH','JFK','LAX','ORD','LHR','CDG','FRA','AMS','MUC','ZRH','MAD','FCO','MXP','VIE','IST','DXB','DOH','BOM','DEL','BLR','MAA','SIN','HKG','NRT','HND','ICN','BKK','KUL','CGK','MNL','SYD','MEL','BNE','JNB','NBO','CAI','LOS','ADD','YYZ','IAD','IAH','ATL','BOS','SFO','SEA','GRU','EZE']
+  },
+  {
+    id: 'british-airways', name: 'British Airways', alliance: 'oneworld', color: '#075AAA', initials: 'BA', hub: 'London',
+    serves: ['LHR','LGW','JFK','LAX','ORD','BOS','MIA','SFO','IAD','ATL','SEA','IAH','DFW','DEN','YYZ','YVR','CDG','AMS','FRA','MUC','MAD','BCN','FCO','MXP','VIE','ZRH','DUB','LIS','ATH','IST','DXB','AUH','DOH','RUH','BOM','DEL','BLR','MAA','SIN','HKG','NRT','HND','ICN','BKK','KUL','MNL','TPE','SYD','MEL','BNE','JNB','CPT','NBO','CAI','LOS','GRU','EZE','MEX','MAN']
+  },
+  {
+    id: 'virgin-atlantic', name: 'Virgin Atlantic', alliance: 'SkyTeam', color: '#E2001A', initials: 'VS', hub: 'London',
+    serves: ['LHR','LGW','JFK','LAX','BOS','MIA','ATL','ORD','SFO','SEA','IAD','IAH','DFW','YYZ','YVR','DEL','BOM','HKG','NRT','ICN','SIN','JNB','LOS','NBO','GRU','AMS','CDG','FRA','MAN']
+  },
+  {
+    id: 'klm', name: 'KLM Royal Dutch Airlines', alliance: 'SkyTeam', color: '#00A1DE', initials: 'KL', hub: 'Amsterdam',
+    serves: ['AMS','JFK','LAX','ORD','BOS','ATL','IAH','SFO','IAD','SEA','YYZ','YUL','YVR','MEX','GRU','EZE','BOG','SCL','LIM','LHR','CDG','FRA','MUC','MAD','FCO','IST','DXB','DOH','BOM','DEL','SIN','HKG','NRT','ICN','BKK','KUL','SYD','MEL','JNB','NBO','CAI','LOS','ADD','CPH','ARN']
+  },
+  {
+    id: 'airfrance', name: 'Air France', alliance: 'SkyTeam', color: '#002157', initials: 'AF', hub: 'Paris',
+    serves: ['CDG','ORY','JFK','LAX','ORD','BOS','MIA','ATL','IAH','SFO','IAD','SEA','DFW','DEN','YYZ','YUL','YVR','MEX','GRU','EZE','BOG','SCL','LIM','LHR','AMS','FRA','MUC','MAD','FCO','VIE','ZRH','IST','DXB','DOH','AUH','BOM','DEL','SIN','HKG','NRT','ICN','BKK','SYD','MEL','JNB','NBO','CAI','LOS','ADD','CMN']
+  },
+  {
+    id: 'delta', name: 'Delta Air Lines', alliance: 'SkyTeam', color: '#E01933', initials: 'DL', hub: 'Atlanta',
+    serves: ['ATL','JFK','LGA','LAX','ORD','BOS','MIA','SFO','SEA','DEN','DTW','MSP','SLC','IAD','DFW','IAH','LHR','CDG','AMS','FRA','MUC','MAD','FCO','ZRH','DUB','IST','DXB','NRT','HND','ICN','PEK','HKG','SIN','BOM','SYD','MEL','GRU','MEX','YYZ','YVR','PDX','PHX','LAS']
+  },
+  {
+    id: 'united', name: 'United Airlines', alliance: 'Star Alliance', color: '#005DAA', initials: 'UA', hub: 'Chicago',
+    serves: ['ORD','IAD','EWR','IAH','DEN','SFO','LAX','BOS','ATL','JFK','SEA','LAS','MSP','PHX','YYZ','YVR','LHR','CDG','AMS','FRA','MUC','ZRH','FCO','MAD','IST','DXB','NRT','HND','PEK','PVG','HKG','SIN','ICN','BKK','BOM','DEL','SYD','MEL','GRU','EZE','MEX','BOG','SCL','LIM','NBO','NRT']
+  },
+  {
+    id: 'emirates', name: 'Emirates', alliance: 'None', color: '#D71A21', initials: 'EK', hub: 'Dubai',
+    serves: ['DXB','JFK','LAX','ORD','BOS','MIA','SFO','IAD','ATL','SEA','IAH','DFW','DEN','LHR','LGW','CDG','AMS','FRA','MUC','ZRH','MAD','FCO','MXP','VIE','IST','DOH','AUH','BOM','DEL','BLR','MAA','HYD','SIN','HKG','NRT','HND','ICN','BKK','KUL','CGK','MNL','TPE','PEK','PVG','SYD','MEL','BNE','PER','AKL','JNB','CPT','NBO','CAI','LOS','ADD','GRU','EZE','MEX','YYZ','YVR','YUL','MAN','BCN','ATH','RUH','JED','CMN']
+  },
+  {
+    id: 'qatar', name: 'Qatar Airways', alliance: 'oneworld', color: '#5C0632', initials: 'QR', hub: 'Doha',
+    serves: ['DOH','JFK','LAX','BOS','MIA','ORD','SFO','IAD','ATL','SEA','IAH','DFW','DEN','YYZ','YVR','LHR','CDG','AMS','FRA','MUC','ZRH','MAD','BCN','FCO','MXP','VIE','IST','ATH','DXB','AUH','RUH','JED','BOM','DEL','BLR','MAA','HYD','SIN','HKG','NRT','HND','ICN','BKK','KUL','CGK','MNL','PEK','PVG','SYD','MEL','BNE','JNB','CPT','NBO','CAI','LOS','ADD','CMN','GRU','EZE','MEX','BOG','SCL','LIM']
+  },
+  {
+    id: 'ana', name: 'All Nippon Airways (ANA)', alliance: 'Star Alliance', color: '#13448E', initials: 'NH', hub: 'Tokyo',
+    serves: ['NRT','HND','KIX','NGO','JFK','LAX','SFO','ORD','IAH','YVR','LHR','FRA','MUC','CDG','BRU','ZRH','VIE','IST','DXB','BOM','DEL','SIN','HKG','ICN','BKK','KUL','CGK','MNL','PEK','PVG','SYD','MEL','BNE']
+  },
+  {
+    id: 'jal', name: 'Japan Airlines (JAL)', alliance: 'oneworld', color: '#CC0000', initials: 'JL', hub: 'Tokyo',
+    serves: ['NRT','HND','KIX','NGO','JFK','LAX','SFO','ORD','BOS','DFW','IAH','YVR','LHR','FRA','CDG','AMS','FIN','HEL','IST','DXB','BOM','DEL','SIN','HKG','ICN','BKK','KUL','CGK','MNL','PEK','PVG','SYD','MEL','BNE']
+  },
+  {
+    id: 'aircanada', name: 'Air Canada', alliance: 'Star Alliance', color: '#F01428', initials: 'AC', hub: 'Toronto',
+    serves: ['YYZ','YVR','YUL','YYC','JFK','LAX','ORD','BOS','MIA','SFO','ATL','IAH','SEA','IAD','DEN','DFW','LHR','LGW','CDG','AMS','FRA','ZRH','FCO','MAD','DXB','DOH','BOM','DEL','SIN','HKG','NRT','ICN','SYD','MEL','GRU','MEX','EZE','BOG','LIM','SCL']
+  },
+  {
+    id: 'cathay', name: 'Cathay Pacific', alliance: 'oneworld', color: '#006564', initials: 'CX', hub: 'Hong Kong',
+    serves: ['HKG','JFK','LAX','SFO','BOS','ORD','IAD','YVR','YYZ','LHR','MAN','AMS','FRA','MAD','ZRH','FCO','IST','DXB','DOH','AUH','BOM','DEL','SIN','NRT','HND','ICN','BKK','KUL','CGK','MNL','PEK','PVG','SYD','MEL','JNB','NBO','BNE']
+  },
+  {
+    id: 'lufthansa', name: 'Lufthansa', alliance: 'Star Alliance', color: '#05164D', initials: 'LH', hub: 'Frankfurt',
+    serves: ['FRA','MUC','BER','JFK','LAX','BOS','ORD','MIA','SFO','IAD','ATL','IAH','SEA','DEN','YYZ','YVR','YUL','MEX','GRU','EZE','BOG','SCL','LIM','LHR','CDG','AMS','MAD','FCO','VIE','ZRH','IST','DXB','DOH','AUH','BOM','DEL','SIN','HKG','NRT','ICN','BKK','SYD','MEL','JNB','CAI','NBO','LOS','ADD','ATH','CPH','ARN','OSL']
+  },
+  {
+    id: 'turkish', name: 'Turkish Airlines', alliance: 'Star Alliance', color: '#C60C30', initials: 'TK', hub: 'Istanbul',
+    serves: ['IST','JFK','LAX','BOS','ORD','MIA','SFO','IAD','ATL','IAH','SEA','DFW','YYZ','YVR','LHR','CDG','AMS','FRA','MUC','ZRH','MAD','FCO','VIE','ATH','LIS','DXB','AUH','DOH','RUH','JED','AMM','BEY','BOM','DEL','SIN','HKG','NRT','ICN','BKK','KUL','CGK','MNL','PEK','PVG','SYD','MEL','JNB','CPT','NBO','CAI','LOS','ADD','CMN','GRU','EZE','MEX','BOG','SCL','LIM','WAW','PRG','BUD']
+  },
+  {
+    id: 'singapore', name: 'Singapore Airlines', alliance: 'Star Alliance', color: '#F4A21A', initials: 'SQ', hub: 'Singapore',
+    serves: ['SIN','JFK','LAX','SFO','IAH','SEA','YVR','LHR','CDG','AMS','FRA','MUC','ZRH','MAD','FCO','IST','ATH','DXB','DOH','AUH','BOM','DEL','BLR','MAA','HKG','NRT','HND','ICN','BKK','KUL','CGK','MNL','PEK','PVG','TPE','SYD','MEL','BNE','PER','AKL','JNB','NBO','CAI','GRU','EZE','MAN']
+  },
+];
+
+// ─────────────────────────────────────────────
+//  CREDIT CARD DEALS  (per airline id)
+// ─────────────────────────────────────────────
+// card: 'chase' | 'amex' | 'capitalOne' | 'citi'
+// ratio: base transfer ratio
+// bonus: null | { label, detail, expiry }
+const DEALS = {
+  'etihad': [
+    { card: 'amex',       ratio: '1:1',   program: 'Etihad Guest (via Amex MR)',        bonus: null },
+    { card: 'citi',       ratio: '1:1',   program: 'Etihad Guest (via Citi TY)',         bonus: null },
+  ],
+  'british-airways': [
+    { card: 'chase',      ratio: '1:1',   program: 'British Airways Avios',
+      bonus: { label: '🔥 +20% Bonus', detail: '1,000 pts → 1,200 Avios', expiry: 'Expires Mar 31, 2026', expiryDate: '2026-03-31' } },
+    { card: 'amex',       ratio: '1:1',   program: 'British Airways Avios',              bonus: null },
+    { card: 'capitalOne', ratio: '1:1',   program: 'British Airways Avios',              bonus: null },
+  ],
+  'virgin-atlantic': [
+    { card: 'chase',      ratio: '1:1',   program: 'Virgin Atlantic Flying Club',        bonus: null },
+    { card: 'amex',       ratio: '1:1',   program: 'Virgin Atlantic Flying Club',        bonus: null },
+    { card: 'citi',       ratio: '1:1',   program: 'Virgin Atlantic Flying Club',        bonus: null },
+  ],
+  'klm': [
+    { card: 'chase',      ratio: '1:1',   program: 'Flying Blue (Air France-KLM)',       bonus: null },
+    { card: 'amex',       ratio: '1:1',   program: 'Flying Blue (Air France-KLM)',       bonus: null },
+    { card: 'capitalOne', ratio: '1:1',   program: 'Flying Blue (Air France-KLM)',       bonus: null },
+  ],
+  'airfrance': [
+    { card: 'chase',      ratio: '1:1',   program: 'Flying Blue (Air France-KLM)',       bonus: null },
+    { card: 'amex',       ratio: '1:1',   program: 'Flying Blue (Air France-KLM)',       bonus: null },
+    { card: 'capitalOne', ratio: '1:1',   program: 'Flying Blue (Air France-KLM)',       bonus: null },
+  ],
+  'delta': [
+    { card: 'amex',       ratio: '1:1',   program: 'Delta SkyMiles',                     bonus: null },
+  ],
+  'united': [
+    { card: 'chase',      ratio: '1:1',   program: 'United MileagePlus',                 bonus: null },
+  ],
+  'emirates': [
+    { card: 'amex',       ratio: '1:1',   program: 'Emirates Skywards',                  bonus: null },
+    { card: 'capitalOne', ratio: '1:1',   program: 'Emirates Skywards',                  bonus: null },
+    { card: 'citi',       ratio: '1:1',   program: 'Emirates Skywards',                  bonus: null },
+  ],
+  'qatar': [
+    { card: 'citi',       ratio: '1:1',   program: 'Qatar Privilege Club',               bonus: null },
+  ],
+  'ana': [
+    { card: 'amex',       ratio: '1:1',   program: 'ANA Mileage Club',                   bonus: null },
+    { card: 'capitalOne', ratio: '1:1',   program: 'ANA Mileage Club',                   bonus: null },
+  ],
+  'jal': [
+    { card: 'capitalOne', ratio: '2:1.5', program: 'JAL Mileage Bank',
+      bonus: { label: '🔥 +30% Bonus', detail: '2,000 miles → 1,950 JAL miles', expiry: 'Limited-time new partner offer', expiryDate: null } },
+  ],
+  'aircanada': [
+    { card: 'chase',      ratio: '1:1',   program: 'Air Canada Aeroplan',                bonus: null },
+    { card: 'amex',       ratio: '1:1',   program: 'Air Canada Aeroplan',                bonus: null },
+  ],
+  'cathay': [
+    // No confirmed US major card transfer partners as of March 2026
+  ],
+  'lufthansa': [
+    { card: 'amex',       ratio: '1:1',   program: 'Miles & More (Lufthansa)',            bonus: null },
+  ],
+  'turkish': [
+    { card: 'citi',       ratio: '1:1',   program: 'Turkish Miles&Smiles',               bonus: null },
+    { card: 'capitalOne', ratio: '1:1',   program: 'Turkish Miles&Smiles',               bonus: null },
+  ],
+  'singapore': [
+    { card: 'chase',      ratio: '1:1',   program: 'Singapore KrisFlyer',                bonus: null },
+    { card: 'amex',       ratio: '1:1',   program: 'Singapore KrisFlyer',                bonus: null },
+  ],
+};
+
+const CARDS = {
+  chase:      { name: 'Chase',       fullName: 'Chase Ultimate Rewards',    color: '#0066CC' },
+  amex:       { name: 'Amex',        fullName: 'Amex Membership Rewards',   color: '#016FD0' },
+  capitalOne: { name: 'Capital One', fullName: 'Capital One Miles',         color: '#C0392B' },
+  citi:       { name: 'Citi',        fullName: 'Citi ThankYou Points',      color: '#003B70' },
+};
+
+// ─────────────────────────────────────────────
+//  AUTOCOMPLETE
+// ─────────────────────────────────────────────
+let fromSelected = null;
+let toSelected   = null;
+
+function setupAutocomplete(inputId, dropdownId, side) {
+  const input    = document.getElementById(inputId);
+  const dropdown = document.getElementById(dropdownId);
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    if (q.length < 1) { dropdown.style.display = 'none'; return; }
+
+    const hits = AIRPORTS.filter(a =>
+      a.code.toLowerCase().startsWith(q) ||
+      a.city.toLowerCase().includes(q) ||
+      a.country.toLowerCase().includes(q) ||
+      a.name.toLowerCase().includes(q)
+    ).slice(0, 8);
+
+    if (!hits.length) { dropdown.style.display = 'none'; return; }
+
+    dropdown.innerHTML = hits.map(a => `
+      <div class="ac-item" onclick="selectAirport('${a.code}','${inputId}','${dropdownId}','${side}')">
+        <span class="ac-code">${a.code}</span>
+        <div style="flex:1;min-width:0;">
+          <div class="ac-city">${a.flag} ${a.city}</div>
+          <div class="ac-name">${a.name}</div>
+        </div>
+        <span class="ac-country">${a.country}</span>
+      </div>`).join('');
+    dropdown.style.display = 'block';
+  });
+
+  document.addEventListener('click', e => {
+    if (!input.contains(e.target) && !dropdown.contains(e.target))
+      dropdown.style.display = 'none';
+  });
+}
+
+function selectAirport(code, inputId, dropdownId, side) {
+  const a = AIRPORTS.find(x => x.code === code);
+  document.getElementById(inputId).value = `${a.city} (${a.code})`;
+  document.getElementById(dropdownId).style.display = 'none';
+  if (side === 'from') fromSelected = a;
+  else toSelected = a;
+}
+
+function swapLocations() {
+  const fi = document.getElementById('fromInput');
+  const ti = document.getElementById('toInput');
+  [fi.value, ti.value] = [ti.value, fi.value];
+  [fromSelected, toSelected] = [toSelected, fromSelected];
+}
+
+setupAutocomplete('fromInput', 'fromDropdown', 'from');
+setupAutocomplete('toInput',   'toDropdown',   'to');
+
+// Default depart to 30 days from now, return to 37 days from now
+(function() {
+  function toISO(d) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  const depart = new Date(); depart.setDate(depart.getDate() + 30);
+  const ret    = new Date(); ret.setDate(ret.getDate() + 37);
+  document.getElementById('departDate').value = toISO(depart);
+  document.getElementById('returnDate').value = toISO(ret);
+})();
+
+// Press Enter to search
+['fromInput','toInput'].forEach(id =>
+  document.getElementById(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      document.getElementById(id === 'fromInput' ? 'fromDropdown' : 'toDropdown').style.display = 'none';
+      searchDeals();
+    }
+  })
+);
+
+// ─────────────────────────────────────────────
+//  SEARCH
+// ─────────────────────────────────────────────
+function metroExpand(codes) {
+  const metros = new Set(
+    codes.map(c => (AIRPORTS.find(a => a.code === c) || {}).metro).filter(Boolean)
+  );
+  const siblings = AIRPORTS.filter(a => a.metro && metros.has(a.metro)).map(a => a.code);
+  return [...new Set([...codes, ...siblings])];
+}
+
+function resolveAirportCodes(rawVal, selected) {
+  if (selected) return metroExpand([selected.code]);
+  const match = rawVal.match(/\(([A-Z]{3})\)/);
+  if (match) return metroExpand([match[1]]);
+  const q = rawVal.toLowerCase();
+  const hits = AIRPORTS.filter(a =>
+    a.city.toLowerCase().includes(q) || a.code.toLowerCase() === q
+  ).map(a => a.code);
+  return metroExpand(hits);
+}
+
+function searchDeals() {
+  const fromVal    = document.getElementById('fromInput').value.trim();
+  const toVal      = document.getElementById('toInput').value.trim();
+  const departDate = document.getElementById('departDate').value;
+  const returnDate = document.getElementById('returnDate').value;
+  if (!fromVal || !toVal) { showMessage('⚠️', 'Missing fields', 'Please enter both a departure and destination city.'); return; }
+
+  const fromCodes = resolveAirportCodes(fromVal, fromSelected);
+  const toCodes   = resolveAirportCodes(toVal, toSelected);
+
+  if (!fromCodes.length) { showMessage('🔍', 'City not found', `We couldn't match "${fromVal}". Please select a suggestion from the dropdown.`); return; }
+  if (!toCodes.length)   { showMessage('🔍', 'City not found', `We couldn't match "${toVal}". Please select a suggestion from the dropdown.`); return; }
+
+  const results = AIRLINES.filter(a =>
+    fromCodes.some(c => a.serves.includes(c)) &&
+    toCodes.some(c => a.serves.includes(c))
+  );
+
+  const fromCity = fromSelected ? fromSelected.city : fromVal;
+  const toCity   = toSelected   ? toSelected.city   : toVal;
+
+  renderResults(results, fromCity, toCity, departDate, returnDate);
+}
+
+// ─────────────────────────────────────────────
+//  FILTER
+// ─────────────────────────────────────────────
+let activeFilter = 'all';
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  const chip = document.getElementById('chip-' + f);
+  if (chip) chip.classList.add('active');
+
+  document.querySelectorAll('.deal-item').forEach(item => {
+    item.style.display = (f === 'all' || item.dataset.card === f) ? 'flex' : 'none';
+  });
+
+  document.querySelectorAll('.airline-card').forEach(card => {
+    if (f === 'all') { card.style.display = ''; return; }
+    const items = card.querySelectorAll('.deal-item');
+    if (!items.length) { card.style.display = ''; return; } // keep no-deal cards visible
+    const anyVisible = Array.from(items).some(d => d.style.display !== 'none');
+    card.style.display = anyVisible ? '' : 'none';
+  });
+}
+
+// ─────────────────────────────────────────────
+//  RENDER
+// ─────────────────────────────────────────────
+function showMessage(icon, title, body) {
+  document.getElementById('resultsContainer').innerHTML = `
+    <div class="empty-state">
+      <div class="es-icon">${icon}</div>
+      <h3>${title}</h3>
+      <p>${body}</p>
+    </div>`;
+}
+
+// ─────────────────────────────────────────────
+//  AIRLINE LOYALTY PAGE URLS
+// ─────────────────────────────────────────────
+const AIRLINE_URLS = {
+  'etihad':          'https://www.etihad.com/en/etihad-guest',
+  'british-airways': 'https://www.britishairways.com/en-us/executive-club',
+  'virgin-atlantic': 'https://flywith.virginatlantic.com/us/en/flying-club.html',
+  'klm':             'https://www.flyingblue.com/',
+  'airfrance':       'https://www.flyingblue.com/',
+  'delta':           'https://www.delta.com/us/en/skymiles/overview',
+  'united':          'https://www.united.com/en/us/fly/mileageplus.html',
+  'emirates':        'https://www.emirates.com/us/english/skywards/',
+  'qatar':           'https://www.qatarairways.com/en-us/privilege-club.html',
+  'ana':             'https://www.ana.co.jp/en/us/amc/',
+  'jal':             'https://www.jal.co.jp/en/jmb/',
+  'aircanada':       'https://www.aircanada.com/us/en/aco/home/aeroplan.html',
+  'cathay':          'https://www.cathaypacific.com/cx/en_US/cathay.html',
+  'lufthansa':       'https://www.miles-and-more.com/',
+  'turkish':         'https://www.turkishairlines.com/en-us/miles-and-smiles/',
+  'singapore':       'https://www.singaporeair.com/en_UK/us/ppsclub-krisflyer/krisflyer/',
+};
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return new Date(y, m - 1, d).toLocaleDateString('default', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function renderResults(airlines, fromCity, toCity, departDate, returnDate) {
+  if (!airlines.length) {
+    showMessage('🔍', 'No airlines found', 'No airlines in our database fly both cities. Try different city names or airport codes.');
+    return;
+  }
+
+  const withDeals = airlines.filter(a => (DEALS[a.id] || []).length > 0);
+  const dateLabel = departDate
+    ? (returnDate ? `${formatDate(departDate)} – ${formatDate(returnDate)}` : formatDate(departDate))
+    : '';
+
+  document.getElementById('resultsContainer').innerHTML = `
+    <div class="results-meta">
+      <div>
+        <div class="results-title">${airlines.length} airline${airlines.length !== 1 ? 's' : ''} fly ${fromCity} → ${toCity}${dateLabel ? ' · ' + dateLabel : ''}</div>
+        <div class="results-sub">${withDeals.length} airline${withDeals.length !== 1 ? 's' : ''} have credit card transfer deals · Filter by card program below</div>
+      </div>
+    </div>
+    <div class="filter-chips">
+      <button class="chip chip-all active" id="chip-all"        onclick="setFilter('all')">All Cards</button>
+      <button class="chip chip-chase"      id="chip-chase"       onclick="setFilter('chase')">Chase UR</button>
+      <button class="chip chip-amex"       id="chip-amex"        onclick="setFilter('amex')">Amex MR</button>
+      <button class="chip chip-capital"    id="chip-capitalOne"  onclick="setFilter('capitalOne')">Capital One</button>
+      <button class="chip chip-citi"       id="chip-citi"        onclick="setFilter('citi')">Citi TY</button>
+    </div>
+    <div class="airline-grid">
+      ${airlines.map(a => renderCard(a, fromCity, toCity)).join('')}
+    </div>`;
+
+  activeFilter = 'all';
+}
+
+function renderCard(airline, fromCity, toCity) {
+  const deals = DEALS[airline.id] || [];
+  const hasBonus = deals.some(d => d.bonus);
+
+  const bonusBanner = hasBonus
+    ? `<div class="bonus-banner">🔥 Active transfer bonus available on this airline!</div>`
+    : '';
+
+  const loyaltyUrl = AIRLINE_URLS[airline.id] || '#';
+
+  let dealsHtml;
+  if (!deals.length) {
+    dealsHtml = `<a class="deal-item" href="${loyaltyUrl}" target="_blank" rel="noopener">
+      <div class="deal-text">
+        <div class="deal-ratio">No confirmed transfer deals with Chase, Amex, Capital One, or Citi as of March 2026</div>
+        <div class="deal-program">Visit the airline's loyalty page for partner options</div>
+      </div>
+      <span class="deal-link-icon">↗</span>
+    </a>`;
+  } else {
+    dealsHtml = deals.map(deal => {
+      const c = CARDS[deal.card];
+      const bonusHtml = deal.bonus
+        ? `<div class="bonus-tag">
+            <div class="bonus-label">${deal.bonus.label}</div>
+            <div class="bonus-expiry">${deal.bonus.expiry}</div>
+           </div>`
+        : '';
+      return `
+        <a class="deal-item" href="${loyaltyUrl}" target="_blank" rel="noopener" data-card="${deal.card}">
+          <span class="card-pill" style="background:${c.color}">${c.name}</span>
+          <div class="deal-text">
+            <div class="deal-ratio">Ratio ${deal.ratio} &nbsp;·&nbsp; ${deal.bonus ? deal.bonus.detail : deal.ratio === '1:1' ? '1,000 pts = 1,000 miles' : 'See card details'}</div>
+            <div class="deal-program">${c.fullName} → ${deal.program}</div>
+          </div>
+          ${bonusHtml}
+          <span class="deal-link-icon">↗</span>
+        </a>`;
+    }).join('');
+  }
+
+  return `
+    <div class="airline-card">
+      ${bonusBanner}
+      <div class="airline-header">
+        <div class="airline-icon" style="background:${airline.color}">${airline.initials}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="airline-name">${airline.name}</div>
+          <div class="airline-sub">Hub: ${airline.hub} &nbsp;·&nbsp; ${fromCity} ↔ ${toCity}</div>
+        </div>
+      </div>
+      <div class="deals-list">${dealsHtml}</div>
+    </div>`;
+}
+</script>
+</body>
+</html>
